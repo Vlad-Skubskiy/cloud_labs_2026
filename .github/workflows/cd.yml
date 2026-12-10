@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "lab1/**"
-      - "!lab1/terraform/**"
+      - "lab2/**"
+      - "!lab2/terraform/**"
       - "!**.md"
   workflow_dispatch:
 
@@ -58,7 +58,7 @@ jobs:
         env:
           IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
         run: |
-          docker build -t "$IMAGE" lab1
+          docker build -t "$IMAGE" lab2
           docker push "$IMAGE"
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 

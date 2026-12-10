@@ -12,7 +12,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: lab1
+    working-directory: lab2
 
 jobs:
   app-tests:
@@ -51,7 +51,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: lab1/requirements.txt
+          cache-dependency-path: lab2/requirements.txt
 
       - name: Install dependencies
         run: pip install -r requirements.txt
@@ -131,7 +131,69 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: lab1/terraform
+        working-directory: lab2/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
+  lab3-emulator:
+    name: "Lab 3: emulator tests"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lab3/emulator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -v
+
+  lab3-functions:
+    name: "Lab 3: functions tests (real Postgres)"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lab3/functions
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: ci
+      DB_PASSWORD: ci
+      DB_NAME: ci
+      DB_SSL: disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -v
+
+  lab3-terraform:
+    name: "Lab 3: Terraform validate"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lab3/terraform
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
