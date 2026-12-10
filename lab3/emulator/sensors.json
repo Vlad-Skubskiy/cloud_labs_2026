@@ -1,0 +1,25 @@
+{
+  "sensors": [
+    {
+      "sensor_id": "temp-kyiv-001",
+      "sensor_type": "temperature",
+      "unit": "C",
+      "interval_ms": 50,
+      "location": { "lat": 50.4501, "lon": 30.5234 }
+    },
+    {
+      "sensor_id": "hum-lviv-001",
+      "sensor_type": "humidity",
+      "unit": "%",
+      "interval_ms": 80,
+      "location": { "lat": 49.8397, "lon": 24.0297 }
+    },
+    {
+      "sensor_id": "light-odesa-001",
+      "sensor_type": "light",
+      "unit": "lx",
+      "interval_ms": 100,
+      "location": { "lat": 46.4825, "lon": 30.7233 }
+    }
+  ]
+}
