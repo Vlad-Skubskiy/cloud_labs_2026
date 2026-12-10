@@ -1,0 +1,6 @@
+# Скопіюйте в terraform.tfvars (він у .gitignore)
+aws_region  = "eu-north-1"
+alert_email = "you@example.com"
+
+# processor_max_concurrency = 3
+# processing_enabled        = true
