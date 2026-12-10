@@ -1,1 +1,2 @@
 Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,GET /items/{item_id},HTTPError('502 Server Error: Bad Gateway for url: GET /items/{item_id}'),1,2026-11-20T14:55:01Z,2026-11-20T14:55:01Z

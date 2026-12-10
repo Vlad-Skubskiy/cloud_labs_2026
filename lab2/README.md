@@ -1,4 +1,4 @@
-# Lab 1: Notes API on AWS
+# Lab 2: Notes API on AWS
 
 A REST API built with FastAPI that stores items in PostgreSQL. Writes go through an SQS queue and are processed by a separate worker; reads of the item list are cached in Redis. The project runs locally with Docker Compose and is deployed to AWS with Terraform: the API and the worker run on ECS Fargate behind an Application Load Balancer, the database runs on RDS, the cache on ElastiCache, and the connection string is stored in AWS Secrets Manager.
 
@@ -39,7 +39,7 @@ app_url = "http://notes-alb-463991008.eu-north-1.elb.amazonaws.com"
 
 ```
 vlad-skubskiy-cloud_labs_2026/
-    ├── lab1/
+    ├── lab2/
     │   ├── main.py              # FastAPI app: /items, /jobs, /health, /cache/stats
     │   ├── worker.py            # SQS consumer that writes items to PostgreSQL
     │   ├── jobs.py              # SQS client and job status in Redis

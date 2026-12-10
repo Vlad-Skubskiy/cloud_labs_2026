@@ -24,7 +24,7 @@
 ## Команда запуску
 
 ```bash
-cd lab1
+cd lab2
 ./loadtest/run.sh
 ```
 

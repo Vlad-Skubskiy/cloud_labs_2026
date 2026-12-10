@@ -85,7 +85,7 @@ variable "day_start_cron" {
 variable "night_start_cron" {
   description = "Початок «ночі» (місцевий час schedule_timezone)"
   type        = string
-  default     = "cron(0 23 * * ? *)"
+  default     = "cron(0 17 * * ? *)"
 }
 
 variable "day_min_capacity" {
