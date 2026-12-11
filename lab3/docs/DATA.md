@@ -10,11 +10,11 @@ Amazon RDS for PostgreSQL 16, `db.t4g.micro` (безкоштовний ріве�
 CREATE TABLE measurements (
     sensor_id    text             NOT NULL,
     measured_at  timestamptz      NOT NULL,
-    sensor_type  text             NOT NULL CHECK (sensor_type IN ('temperature', 'humidity', 'light')),
+    sensor_type  text             NOT NULL CHECK (sensor_type IN ('temperature', 'humidity', 'pressure')),
     value        double precision NOT NULL,   -- як надіслав датчик
     unit         text             NOT NULL,
     value_norm   double precision NOT NULL,   -- у канонічній одиниці типу
-    unit_norm    text             NOT NULL,   -- C | % | lx
+    unit_norm    text             NOT NULL,   -- C | % | hPa
     lat          double precision NOT NULL CHECK (lat BETWEEN -90 AND 90),
     lon          double precision NOT NULL CHECK (lon BETWEEN -180 AND 180),
     delta        double precision,            -- відхилення від попереднього нормального значення
@@ -31,7 +31,7 @@ CREATE INDEX measurements_anomalies_idx ON measurements (measured_at DESC) WHERE
 
 ### Одна таблиця з полем типу, а не таблиця на тип
 
-- **У всіх типів однакова структура.** Це одне число з одиницею, координати і час. Відмінності між типами - лише в додаткових похідних полях (`fahrenheit`, `comfort`, `level`), і вони вміщаються в `jsonb extra`. Окремі таблиці мали б однакові колонки.
+- **У всіх типів однакова структура.** Це одне число з одиницею, координати і час. Відмінності між типами - лише в додаткових похідних полях (`fahrenheit`, `comfort`, `mmHg`, `level`), і вони вміщаються в `jsonb extra`. Окремі таблиці мали б однакові колонки.
 - **Основний запит - історія одного датчика** - не залежить від типу. З окремими таблицями функції історії треба було б спочатку з'ясувати, в якій таблиці шукати датчик (окремий довідник або `UNION ALL` трьох таблиць).
 - **Один шлях запису.** Диспетчер ([PROCESSING.md](PROCESSING.md#обраний-дизайн-одна-функція-диспетчер)) пише одним `INSERT`; новий тип датчика не потребує міграції схеми, лише значення в `CHECK` і модуль обробника.
 - **Запити між типами** (усі аномалії за годину, всі датчики в радіусі) - звичайний `SELECT` по одній таблиці.

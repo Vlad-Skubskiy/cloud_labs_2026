@@ -20,9 +20,9 @@ REST API (v1), а не HTTP API (v2), обрано тому, що лише ві�
 | Поле | Тип | Обов'язкове | Обмеження |
 |---|---|---|---|
 | `sensor_id` | рядок | так | 1-64 символи `[A-Za-z0-9_.:-]` |
-| `sensor_type` | рядок | так | одне з: `temperature`, `humidity`, `light` |
+| `sensor_type` | рядок | так | одне з: `temperature`, `humidity`, `pressure` |
 | `value` | число | так | будь-яке число (діапазон перевіряє обробник, див. [PROCESSING.md](PROCESSING.md)) |
-| `unit` | рядок | так | 1-16 символів; обробник приймає `C`/`F`/`K`, `%`/`ratio`, `lx`/`fc` |
+| `unit` | рядок | так | 1-16 символів; обробник приймає `C`/`F`/`K`, `%`/`ratio`, `hPa`/`kPa`/`Pa`/`mmHg` |
 | `location` | об'єкт | так | рівно два поля: `lat` (число, -90..90), `lon` (число, -180..180) |
 | `measured_at` | рядок | так | ISO 8601 в UTC з суфіксом `Z`: `2026-12-10T18:00:00.150Z` (мілісекунди необов'язкові) |
 
@@ -86,7 +86,7 @@ curl -s -X POST "$URL" -H "x-api-key: $KEY" -H "Content-Type: application/json" 
 ```
 
 ```json
-{"error": "validation_failed", "message": "Invalid request body", "details": "[object has missing required properties ([\"unit\"]), instance value (\"wind\") not found in enum (possible values: [\"temperature\",\"humidity\",\"light\"])]", "request_id": "..."}
+{"error": "validation_failed", "message": "Invalid request body", "details": "[object has missing required properties ([\"unit\"]), instance value (\"wind\") not found in enum (possible values: [\"temperature\",\"humidity\",\"pressure\"])]", "request_id": "..."}
 ```
 
 `details` - це рядок `$context.error.validationErrorString`, який формує сам API Gateway: перелік усіх порушень схеми (точне формулювання залежить від API Gateway, вище - типовий вигляд).
