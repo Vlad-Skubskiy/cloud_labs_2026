@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | `temp-kyiv-001` | `temperature` | температура повітря | `C` | 50 мс |
 | `hum-lviv-001` | `humidity` | відносна вологість | `%` | 80 мс |
-| `light-odesa-001` | `light` | освітленість | `lx` | 100 мс |
+| `press-kharkiv-001` | `pressure` | атмосферний тиск | `hPa` | 100 мс |
 
 Повідомлення (контракт приймача - [docs/INGEST.md](../docs/INGEST.md)):
 
@@ -21,7 +21,7 @@
 }
 ```
 
-Значення - випадкове блукання навколо реалістичного рівня (для освітленості - з денним циклом). З імовірністю `ANOMALY_RATE` датчик видає викид (стрибок температури, вологість > 100 %, від'ємна освітленість), щоб обробку аномалій було видно в історії.
+Значення - випадкове блукання навколо реалістичного рівня. З імовірністю `ANOMALY_RATE` датчик видає викид (стрибок температури, вологість > 100 %, стрибок або неможливе значення тиску), щоб обробку аномалій було видно в історії.
 
 ## Конфігурація
 
@@ -32,7 +32,7 @@
 | `TARGET_URL` | так | адреса приймача, `terraform output -raw ingest_url` |
 | `API_KEY` | так | ключ для заголовка `x-api-key`, `terraform output -raw api_key` |
 | `DURATION_SECONDS` | ні (300) | тривалість роботи, 1..600 с; потім емулятор зупиняється сам |
-| `TEMPERATURE_INTERVAL_MS`, `HUMIDITY_INTERVAL_MS`, `LIGHT_INTERVAL_MS` | ні | перевизначають `interval_ms` із `sensors.json`; допустимо 20..100 |
+| `TEMPERATURE_INTERVAL_MS`, `HUMIDITY_INTERVAL_MS`, `PRESSURE_INTERVAL_MS` | ні | перевизначають `interval_ms` із `sensors.json`; допустимо 20..100 |
 | `SENSORS_CONFIG` | ні | шлях до іншого файлу опису датчиків |
 | `LOG_INTERVAL_SECONDS` | ні (10) | як часто писати статистику в журнал |
 | `ANOMALY_RATE` | ні (0.002) | частка навмисних викидів |
@@ -51,7 +51,7 @@
 ```
 2026-12-10 20:13:43,654 INFO emulator: FINAL sensor=temp-kyiv-001 sent=400 errors=0 retries=0 statuses={'202': 400}
 2026-12-10 20:13:43,655 INFO emulator: FINAL sensor=hum-lviv-001 sent=250 errors=0 retries=0 statuses={'202': 250}
-2026-12-10 20:13:43,655 INFO emulator: FINAL sensor=light-odesa-001 sent=200 errors=0 retries=0 statuses={'202': 200}
+2026-12-10 20:13:43,655 INFO emulator: FINAL sensor=press-kharkiv-001 sent=200 errors=0 retries=0 statuses={'202': 200}
 2026-12-10 20:13:43,655 INFO emulator: FINAL total sent=850 errors=0
 ```
 

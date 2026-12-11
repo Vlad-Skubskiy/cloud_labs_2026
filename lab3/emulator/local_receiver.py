@@ -1,10 +1,3 @@
-"""Локальний приймач для перевірки емулятора без хмари.
-
-Повторює контракт хмарного приймача (docs/INGEST.md): перевіряє x-api-key,
-валідує тіло, відповідає 202 {"message_id": ...} або 400 з описом помилки.
-Повідомлення не зберігає: лише рахує прийняті й відхилені.
-"""
-
 from __future__ import annotations
 
 import json
@@ -16,7 +9,7 @@ from collections import Counter
 
 from aiohttp import web
 
-SENSOR_TYPES = {"temperature", "humidity", "light"}
+SENSOR_TYPES = {"temperature", "humidity", "pressure"}
 ISO_UTC = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?Z$")
 SENSOR_ID = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 REQUIRED = ("sensor_id", "sensor_type", "value", "unit", "location", "measured_at")

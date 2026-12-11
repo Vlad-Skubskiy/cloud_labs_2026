@@ -1,16 +1,8 @@
-"""Емулятор трьох датчиків (температура, вологість, освітленість).
-
-Кожен датчик надсилає вимірювання окремим POST-запитом зі своєю частотою.
-Конфігурація: sensors.json (опис датчиків) + змінні середовища (адреса, ключ,
-тривалість, перевизначення інтервалів). Див. README.md.
-"""
-
 from __future__ import annotations
 
 import asyncio
 import json
 import logging
-import math
 import os
 import random
 import signal
@@ -25,7 +17,7 @@ import aiohttp
 MIN_INTERVAL_MS = 20
 MAX_INTERVAL_MS = 100
 MAX_DURATION_SECONDS = 600
-SENSOR_TYPES = ("temperature", "humidity", "light")
+SENSOR_TYPES = ("temperature", "humidity", "pressure")
 RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
 
 log = logging.getLogger("emulator")
@@ -79,7 +71,6 @@ def _env_float(env: dict[str, str], name: str, default: float) -> float:
 
 
 def load_config(env: dict[str, str] | None = None) -> Config:
-    """Читає sensors.json і змінні середовища, перевіряє обмеження."""
     env = dict(os.environ if env is None else env)
 
     config_path = Path(env.get("SENSORS_CONFIG", Path(__file__).with_name("sensors.json")))
@@ -141,8 +132,6 @@ def load_config(env: dict[str, str] | None = None) -> Config:
     )
 
 class ValueGenerator:
-    """Випадкове блукання навколо базового значення + рідкісні аномалії."""
-
     def __init__(self, sensor: SensorConfig, anomaly_rate: float, rng: random.Random | None = None):
         self.sensor = sensor
         self.anomaly_rate = anomaly_rate
@@ -197,29 +186,28 @@ class HumidityGenerator(ValueGenerator):
         return self.rng.uniform(101, 130)
 
 
-class LightGenerator(ValueGenerator):
+class PressureGenerator(ValueGenerator):
     def baseline(self) -> float:
-
-        now = datetime.now(timezone.utc)
-        hours = now.hour + now.minute / 60
-        daylight = max(0.0, math.sin((hours - 6) / 12 * math.pi))
-        return 50 + 750 * daylight
+        hpa = 1013.25
+        if self.sensor.unit == "kPa":
+            return hpa / 10
+        if self.sensor.unit == "mmHg":
+            return hpa / 1.333224
+        return hpa
 
     def step(self) -> float:
-        return self.rng.gauss(0, 3)
-
-    def next_value(self) -> float:
-        value = super().next_value()
-        return value if value < 0 else max(0.0, value)
+        return self.rng.gauss(0, 0.02)
 
     def anomaly(self) -> float:
-        return self.rng.choice((-25.0, self.current * 20 + 1000))
+        if self.rng.random() < 0.5:
+            return self.current + self.rng.choice((-1, 1)) * self.rng.uniform(5, 15)
+        return self.rng.uniform(300, 600)
 
 
 GENERATORS = {
     "temperature": TemperatureGenerator,
     "humidity": HumidityGenerator,
-    "light": LightGenerator,
+    "pressure": PressureGenerator,
 }
 
 
@@ -236,11 +224,6 @@ def build_message(sensor: SensorConfig, value: float, measured_at: datetime) -> 
         "location": {"lat": sensor.lat, "lon": sensor.lon},
         "measured_at": iso_utc(measured_at),
     }
-
-
-# --------------------------------------------------------------------------
-# Надсилання
-# --------------------------------------------------------------------------
 
 
 @dataclass
@@ -294,7 +277,6 @@ class Emulator:
         interval = sensor.interval_ms / 1000
         next_tick = loop.time()
         while not self.stop_event.is_set():
-            # обмеження одночасних запитів = зворотний тиск, частота не перевищує задану
             await in_flight.acquire()
             message = build_message(sensor, generator.next_value(), datetime.now(timezone.utc))
             task = asyncio.create_task(self._send(session, sensor, message))
@@ -303,7 +285,7 @@ class Emulator:
             next_tick += interval
             delay = next_tick - loop.time()
             if delay < 0:
-                next_tick = loop.time()  # не «доганяємо» пропущені такти пачкою
+                next_tick = loop.time()
                 delay = 0
             try:
                 await asyncio.wait_for(self.stop_event.wait(), timeout=delay)

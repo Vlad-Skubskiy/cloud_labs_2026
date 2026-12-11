@@ -14,5 +14,4 @@ COPY --chown=appuser:appuser emulator.py local_receiver.py sensors.json ./
 
 USER appuser
 
-# той самий образ запускає і локальний приймач: docker run ... python local_receiver.py
 CMD ["python", "emulator.py"]

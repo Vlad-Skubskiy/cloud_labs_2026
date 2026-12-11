@@ -11,15 +11,15 @@ from aiohttp import web
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import emulator  # noqa: E402
-import local_receiver  # noqa: E402
+import emulator
+import local_receiver
 
 BASE_ENV = {"TARGET_URL": "http://localhost:1/measurements", "API_KEY": "k"}
 
 
 def test_default_config_is_valid():
     cfg = emulator.load_config(BASE_ENV)
-    assert {s.sensor_type for s in cfg.sensors} == {"temperature", "humidity", "light"}
+    assert {s.sensor_type for s in cfg.sensors} == {"temperature", "humidity", "pressure"}
     assert all(20 <= s.interval_ms <= 100 for s in cfg.sensors)
 
 
