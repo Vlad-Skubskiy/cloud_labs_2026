@@ -1,9 +1,3 @@
-"""Створення схеми. Викликається Terraform-ом (aws_lambda_invocation) при зміні schema.sql.
-
-Окрема функція, бо база в приватній підмережі і ззовні VPC до неї не дістатися.
-Схема ідемпотентна (IF NOT EXISTS), тому повторний виклик безпечний.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -27,7 +21,6 @@ def handler(event=None, context=None):
     applied = 0
     conn.run("BEGIN")
     try:
-        # блокування від одночасних запусків міграції
         conn.run("SELECT pg_advisory_xact_lock(424242)")
         for stmt in statements(SCHEMA.read_text(encoding="utf-8")):
             conn.run(stmt)

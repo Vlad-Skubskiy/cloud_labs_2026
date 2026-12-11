@@ -73,11 +73,19 @@ def test_humidity():
     assert bad.status == "out_of_range"
 
 
-def test_light():
-    base = {"sensor_id": "light-1", "sensor_type": "light"}
-    fc = sensors.process(Measurement.from_dict(msg(**base, value=10, unit="fc")), None)
-    assert fc.value_norm == pytest.approx(107.639) and fc.extra == {"level": "dim"}
-    neg = sensors.process(Measurement.from_dict(msg(**base, value=-5, unit="lx")), None)
-    assert neg.status == "out_of_range"
-    jump = sensors.process(Measurement.from_dict(msg(**base, value=9000, unit="lx")), previous=500)
-    assert jump.status == "anomaly"
+def test_pressure():
+    base = {"sensor_id": "press-1", "sensor_type": "pressure"}
+    mm = sensors.process(Measurement.from_dict(msg(**base, value=760, unit="mmHg")), None)
+    assert mm.value_norm == pytest.approx(1013.25, abs=0.01) and mm.unit_norm == "hPa"
+    assert mm.extra == {"mmHg": 760.0, "level": "normal"}
+    kpa = sensors.process(Measurement.from_dict(msg(**base, value=98, unit="kPa")), previous=980.5)
+    assert kpa.value_norm == pytest.approx(980) and kpa.status == "ok" and kpa.extra["level"] == "low"
+    low = sensors.process(Measurement.from_dict(msg(**base, value=500, unit="hPa")), previous=1013)
+    assert low.status == "out_of_range" and low.extra == {}
+    jump = sensors.process(Measurement.from_dict(msg(**base, value=1020, unit="hPa")), previous=1013)
+    assert jump.status == "anomaly" and jump.delta == pytest.approx(7)
+
+
+def test_pressure_unknown_unit():
+    with pytest.raises(InvalidMessage):
+        sensors.process(Measurement.from_dict(msg(sensor_type="pressure", value=1, unit="atm")), None)

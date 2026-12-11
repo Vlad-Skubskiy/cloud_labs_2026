@@ -1,9 +1,7 @@
-"""Температура: перерахунок у °C, діапазон датчика, стрибок понад 5 °C між сусідніми вимірюваннями."""
-
 from .base import InvalidMessage, Measurement, Processed, evaluate
 
-VALID_RANGE_C = (-40.0, 85.0)  # робочий діапазон типового цифрового датчика
-SPIKE_C = 5.0  # за 20-100 мс реальна температура так не змінюється
+VALID_RANGE_C = (-40.0, 85.0)
+SPIKE_C = 5.0
 
 
 def to_celsius(value: float, unit: str) -> float:

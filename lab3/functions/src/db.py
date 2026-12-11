@@ -1,15 +1,3 @@
-"""Підключення до PostgreSQL із Lambda.
-
-* Одне з'єднання на екземпляр функції: створюється при першому виклику і
-  перевикористовується наступними викликами того ж «теплого» екземпляра.
-* Логін/пароль - із секрету, яким керує RDS (Secrets Manager, ротація). Секрет
-  читається один раз і кешується; при помилці автентифікації (пароль щойно
-  ротували) читається повторно.
-* TLS з перевіркою сертифіката RDS (CA-бандл лежить у шарі Lambda).
-
-Локально (тести) замість секрету використовуються DB_USER/DB_PASSWORD, DB_SSL=disable.
-"""
-
 from __future__ import annotations
 
 import json
@@ -34,10 +22,9 @@ def _load_credentials(refresh: bool = False) -> tuple[str, str]:
         return _credentials
     secret_arn = os.environ.get("DB_SECRET_ARN")
     if secret_arn:
-        import boto3  # є в середовищі виконання Lambda
+        import boto3
         from botocore.config import Config
 
-        # короткі тайм-аути: без них неправильно налаштований VPC endpoint «підвісить» функцію на хвилину
         client = boto3.client(
             "secretsmanager",
             config=Config(connect_timeout=3, read_timeout=5, retries={"max_attempts": 2}),
@@ -90,18 +77,16 @@ def get_connection() -> pg8000.native.Connection:
 
 
 def reset() -> None:
-    """Закрити з'єднання після мережевої помилки: наступний get_connection() відкриє нове."""
     global _connection
     if _connection is not None:
         try:
             _connection.close()
-        except Exception:  # noqa: BLE001 - з'єднання вже може бути розірване
+        except Exception:
             pass
     _connection = None
 
 
 def run_with_reconnect(fn):
-    """Виконати fn(conn); якщо з'єднання «протухло» між викликами - перепідключитися один раз."""
     try:
         return fn(get_connection())
     except InterfaceError:

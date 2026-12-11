@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Збирає вміст шару Lambda: залежності з requirements.txt + CA-бандл RDS.
-# Викликається з Terraform (data "external"), тому в stdout - лише JSON, решта - у stderr.
-# Перезбирає лише при зміні requirements.txt (хеш зберігається поруч).
 set -euo pipefail
 
 FUNCTIONS_DIR="$(cd "$(dirname "$0")" && pwd)"

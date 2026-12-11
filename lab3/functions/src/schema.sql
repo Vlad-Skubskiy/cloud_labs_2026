@@ -1,11 +1,7 @@
--- Одна таблиця для всіх типів датчиків; специфічні для типу поля - у jsonb extra.
--- Первинний ключ (sensor_id, measured_at) одночасно:
---   * забезпечує ідемпотентність (INSERT ... ON CONFLICT DO NOTHING),
---   * є індексом для GET /sensors/{id}/history?from&to (зворотне сканування B-дерева).
 CREATE TABLE IF NOT EXISTS measurements (
     sensor_id    text             NOT NULL,
     measured_at  timestamptz      NOT NULL,
-    sensor_type  text             NOT NULL CHECK (sensor_type IN ('temperature', 'humidity', 'light')),
+    sensor_type  text             NOT NULL,
     value        double precision NOT NULL,
     unit         text             NOT NULL,
     value_norm   double precision NOT NULL,
@@ -21,7 +17,11 @@ CREATE TABLE IF NOT EXISTS measurements (
     CONSTRAINT measurements_pkey PRIMARY KEY (sensor_id, measured_at)
 );
 
--- Аномалії переглядають окремо і їх мало: частковий індекс майже нічого не коштує при записі.
+ALTER TABLE measurements DROP CONSTRAINT IF EXISTS measurements_sensor_type_check;
+
+ALTER TABLE measurements ADD CONSTRAINT measurements_sensor_type_check
+    CHECK (sensor_type IN ('temperature', 'humidity', 'pressure')) NOT VALID;
+
 CREATE INDEX IF NOT EXISTS measurements_anomalies_idx
     ON measurements (measured_at DESC)
     WHERE status <> 'ok';

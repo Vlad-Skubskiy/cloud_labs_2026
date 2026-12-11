@@ -1,9 +1,3 @@
-"""Інтеграційні тести з реальним PostgreSQL: міграція, ідемпотентність, часткові збої, історія.
-
-Запуск (див. README): DB_HOST=localhost DB_PORT=5434 DB_USER=test DB_PASSWORD=test DB_NAME=test DB_SSL=disable pytest
-Без DB_HOST тести пропускаються.
-"""
-
 import json
 import os
 import uuid
@@ -16,7 +10,6 @@ pytestmark = pytest.mark.skipif(not os.environ.get("DB_HOST"), reason="DB_HOST i
 
 @pytest.fixture(scope="module", autouse=True)
 def close_connection():
-    """db тримає глобальне з'єднання (як у Lambda); закриваємо його явно, поки БД ще працює."""
     yield
     import db
 
@@ -29,7 +22,7 @@ def conn():
     import migrate
 
     migrate.handler()
-    migrate.handler()  # повторна міграція безпечна
+    migrate.handler()
     connection = db.get_connection()
     connection.run("TRUNCATE measurements")
     yield connection
@@ -65,7 +58,6 @@ def test_redelivery_does_not_duplicate(conn):
 
     body = measurement()
     first = processor.handler({"Records": [record(body, "m-1")]}, None)
-    # та сама доставка ще раз + той самий вимір як нове SQS-повідомлення (повтор POST емулятором)
     second = processor.handler({"Records": [record(body, "m-1"), record(body, "m-2")]}, None)
     assert first == second == {"batchItemFailures": []}
     assert count(conn) == 1
@@ -93,7 +85,6 @@ def test_partial_batch_failure_and_delta(conn):
     assert [r[3] for r in rows[1:]] == ["ok", "ok", "anomaly", "ok"]
     assert rows[2][2] == pytest.approx(0.5)
     assert rows[3][2] == pytest.approx(14.5)
-    # після одиночного викиду відхилення рахується від останнього нормального значення (20.5)
     assert rows[4][2] == pytest.approx(0.1)
 
 

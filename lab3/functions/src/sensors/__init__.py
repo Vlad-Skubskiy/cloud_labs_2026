@@ -1,8 +1,6 @@
-"""Реєстр обробників за sensor_type. Новий тип = новий модуль + рядок тут + значення в enum схеми."""
-
 from typing import Callable
 
-from . import humidity, light, temperature
+from . import humidity, pressure, temperature
 from .base import SENSOR_TYPES, InvalidMessage, Measurement, Processed
 
 Handler = Callable[[Measurement, "float | None"], Processed]
@@ -10,7 +8,7 @@ Handler = Callable[[Measurement, "float | None"], Processed]
 HANDLERS: dict[str, Handler] = {
     "temperature": temperature.process,
     "humidity": humidity.process,
-    "light": light.process,
+    "pressure": pressure.process,
 }
 
 assert set(HANDLERS) == set(SENSOR_TYPES)

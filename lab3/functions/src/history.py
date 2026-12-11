@@ -1,5 +1,3 @@
-"""GET /sensors/{sensor_id}/history?from=&to=&limit= (інтеграція Lambda proxy з API Gateway)."""
-
 from __future__ import annotations
 
 import json
@@ -37,14 +35,13 @@ def _iso(ts: datetime) -> str:
 
 
 def parse_time(name: str, raw: str) -> datetime:
-    # «+» у query string без URL-кодування перетворюється на пробіл: 2026-12-10T10:00:00 02:00
     candidate = raw.strip().replace(" ", "+")
     try:
         ts = datetime.fromisoformat(candidate.replace("Z", "+00:00").replace("z", "+00:00"))
     except ValueError as exc:
         raise BadRequest(f"{name} must be an ISO 8601 timestamp, e.g. 2026-12-10T12:00:00Z") from exc
     if ts.tzinfo is None:
-        ts = ts.replace(tzinfo=timezone.utc)  # без зони - вважаємо UTC
+        ts = ts.replace(tzinfo=timezone.utc)
     return ts.astimezone(timezone.utc)
 
 
@@ -108,7 +105,7 @@ def handler(event, context):
 
     try:
         rows = db.run_with_reconnect(lambda conn: conn.run(HISTORY_SQL, **params))
-    except Exception:  # noqa: BLE001 - клієнту не віддаємо деталі помилки БД
+    except Exception:
         log.exception("history query failed")
         db.reset()
         return _response(500, {"error": "internal_error"})

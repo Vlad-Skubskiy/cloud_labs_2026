@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-SENSOR_TYPES = ("temperature", "humidity", "light")
+SENSOR_TYPES = ("temperature", "humidity", "pressure")
 _ISO_UTC = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?Z$")
 _SENSOR_ID = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 
@@ -14,7 +14,7 @@ STATUS_OUT_OF_RANGE = "out_of_range"
 
 
 class InvalidMessage(ValueError):
-    """Повідомлення неможливо обробити ніколи (повтор не допоможе)."""
+    pass
 
 
 @dataclass(frozen=True)
@@ -29,7 +29,6 @@ class Measurement:
 
     @classmethod
     def from_dict(cls, data: object) -> "Measurement":
-        """Повторна перевірка контракту: у чергу теоретично можна покласти що завгодно в обхід шлюзу."""
         if not isinstance(data, dict):
             raise InvalidMessage("message body is not a JSON object")
         try:
@@ -63,8 +62,6 @@ class Measurement:
 
 @dataclass
 class Processed:
-    """Результат обробки, який іде в базу поряд з оригінальним вимірюванням."""
-
     value_norm: float
     unit_norm: str
     status: str = STATUS_OK
@@ -80,7 +77,6 @@ def evaluate(
     valid_range: tuple[float, float],
     spike_threshold: float,
 ) -> Processed:
-    """Спільні кроки для всіх типів: перевірка діапазону, відхилення від попереднього, позначення аномалії."""
     result = Processed(value_norm=round(value_norm, 4), unit_norm=unit_norm)
     low, high = valid_range
     if previous is not None:

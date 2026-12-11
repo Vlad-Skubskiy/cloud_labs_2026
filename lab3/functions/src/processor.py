@@ -1,10 +1,3 @@
-"""Функція-диспетчер: тригер - нові повідомлення в SQS, обробка за sensor_type, запис у PostgreSQL.
-
-Повертає batchItemFailures (ReportBatchItemFailures): у чергу повертаються лише ті
-повідомлення пачки, які не вдалося обробити; після queue_max_receive_count спроб SQS
-перекладає їх у DLQ.
-"""
-
 from __future__ import annotations
 
 import json
@@ -65,16 +58,14 @@ def _insert(conn, message_id: str, m: Measurement, p: Processed) -> bool:
         extra=json.dumps(p.extra),
         message_id=message_id,
     )
-    return bool(rows)  # порожньо => такий запис уже є (повторна доставка)
+    return bool(rows)
 
 
 def _process_parsed(conn, parsed: list[tuple[str, Measurement]], stats: dict) -> list[str]:
-    """Обробити валідні повідомлення. Помилки мережі/з'єднання прокидаються нагору (тоді повторюється вся пачка)."""
     failures: list[str] = []
     ordered = sorted(parsed, key=lambda item: (item[1].sensor_id, item[1].measured_at))
     for sensor_id, group in groupby(ordered, key=lambda item: item[1].sensor_id):
         items = list(group)
-        # один запит «попереднього» на датчик у пачці, далі - по ланцюжку в пам'яті
         previous = _previous_value(conn, sensor_id, items[0][1].measured_at)
         for message_id, m in items:
             try:
@@ -84,8 +75,6 @@ def _process_parsed(conn, parsed: list[tuple[str, Measurement]], stats: dict) ->
                 log.error("failed message_id=%s sensor_id=%s: %s", message_id, sensor_id, exc)
                 failures.append(message_id)
                 continue
-            # база для відхилення - останнє нормальне значення: одиночний викид не робить
-            # «аномалією» наступне нормальне вимірювання
             if result.status == STATUS_OK:
                 previous = result.value_norm
             stats["inserted" if inserted else "duplicates"] += 1
@@ -108,7 +97,6 @@ def handler(event, context):
         try:
             m = Measurement.from_dict(json.loads(record["body"]))
         except (json.JSONDecodeError, InvalidMessage) as exc:
-            # повтор не допоможе: після maxReceiveCount повідомлення опиниться в DLQ для розбору
             log.error("invalid message_id=%s receive_count=%s: %s", message_id,
                       record.get("attributes", {}).get("ApproximateReceiveCount"), exc)
             failures.append(message_id)

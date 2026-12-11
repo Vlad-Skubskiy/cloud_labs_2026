@@ -1,5 +1,3 @@
-"""Відносна вологість: 0-100 %, частка 0-1 перераховується у відсотки, клас комфорту, стрибок понад 10 п.п."""
-
 from .base import InvalidMessage, Measurement, Processed, evaluate
 
 VALID_RANGE_PCT = (0.0, 100.0)
