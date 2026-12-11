@@ -5,6 +5,7 @@
 #
 #   POST /measurements                    -> SQS (пряма інтеграція)
 #   GET  /sensors/{sensor_id}/history     -> Lambda history (proxy)
+#   GET  /docs, /openapi.json             -> Swagger UI (MOCK, див. docs.tf)
 
 resource "aws_api_gateway_rest_api" "sensors" {
   name           = "${var.project_name}-api"
@@ -294,6 +295,9 @@ resource "aws_api_gateway_deployment" "main" {
 
   triggers = {
     redeployment = sha1(jsonencode([
+      aws_api_gateway_method.static,
+      aws_api_gateway_integration.static,
+      aws_api_gateway_integration_response.static,
       aws_api_gateway_model.measurement.schema,
       aws_api_gateway_method.post_measurement,
       aws_api_gateway_integration.post_measurement_sqs,
@@ -313,13 +317,18 @@ resource "aws_api_gateway_deployment" "main" {
     aws_api_gateway_integration_response.post_202,
     aws_api_gateway_integration_response.post_502,
     aws_api_gateway_integration.get_history_lambda,
+    aws_api_gateway_integration_response.static,
   ]
+}
+
+locals {
+  api_stage_name = "v1"
 }
 
 resource "aws_api_gateway_stage" "v1" {
   rest_api_id   = aws_api_gateway_rest_api.sensors.id
   deployment_id = aws_api_gateway_deployment.main.id
-  stage_name    = "v1"
+  stage_name    = local.api_stage_name
 }
 
 resource "aws_api_gateway_method_settings" "all" {

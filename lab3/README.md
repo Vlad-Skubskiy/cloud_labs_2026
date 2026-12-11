@@ -91,6 +91,10 @@ During `apply` Terraform packs `functions/src` and the dependency layer, creates
 
 ### Demo
 
+The quickest way to try the API is the Swagger UI: open `terraform output -raw docs_url` (`.../v1/docs`) in a browser, press **Authorize** and paste `terraform output -raw api_key`. `POST /measurements` has ready-made examples in the dropdown: each sensor type, an anomaly, an unknown unit that ends up in the DLQ, and an invalid body (400). The page and `/openapi.json` are served by API Gateway itself (MOCK integrations in [terraform/docs.tf](terraform/docs.tf)), so no extra Lambda is involved and no key is needed to open them.
+
+The same from the command line:
+
 ```bash
 cd lab3/terraform
 URL=$(terraform output -raw ingest_url)
