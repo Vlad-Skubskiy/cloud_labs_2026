@@ -1,7 +1,3 @@
-# Окрема VPC лише з приватними підмережами: без Internet Gateway і без NAT.
-# Функції ходять у RDS усередині VPC, а в Secrets Manager - через інтерфейсний VPC endpoint.
-# SQS функції не викликають: чергу опитує сервіс Lambda (event source mapping) ззовні VPC.
-
 locals {
   azs = ["${var.aws_region}a", "${var.aws_region}b"]
 }
@@ -9,7 +5,7 @@ locals {
 resource "aws_vpc" "main" {
   cidr_block           = "10.20.0.0/16"
   enable_dns_support   = true
-  enable_dns_hostnames = true # потрібно для private DNS інтерфейсного endpoint
+  enable_dns_hostnames = true
   tags                 = { Name = "${var.project_name}-vpc" }
 }
 
@@ -60,8 +56,6 @@ resource "aws_security_group" "endpoints" {
   }
 }
 
-# Одна ENI в одній AZ (~0.011 $/год): для лабораторної достатньо, функції з другої AZ
-# дістаються до неї всередині VPC. Для продакшену - по endpoint у кожній AZ.
 resource "aws_vpc_endpoint" "secretsmanager" {
   vpc_id              = aws_vpc.main.id
   service_name        = "com.amazonaws.${var.aws_region}.secretsmanager"

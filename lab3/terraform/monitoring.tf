@@ -9,7 +9,6 @@ resource "aws_sns_topic_subscription" "email" {
   endpoint  = var.alert_email
 }
 
-# Будь-яке повідомлення в DLQ = дані, які не потрапили в базу: потрібен розбір.
 resource "aws_cloudwatch_metric_alarm" "dlq_not_empty" {
   alarm_name          = "${var.project_name}-dlq-not-empty"
   alarm_description   = "Messages in ${aws_sqs_queue.measurements_dlq.name}: processing failed ${var.queue_max_receive_count} times"

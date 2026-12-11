@@ -15,8 +15,6 @@ variable "alert_email" {
   default     = ""
 }
 
-# --- Приймання -------------------------------------------------------------
-
 variable "api_rate_limit" {
   description = "Стала частота запитів на ключ (запитів/с). 3 датчики по 20 мс = 150 запитів/с."
   type        = number
@@ -33,8 +31,6 @@ variable "api_daily_quota" {
   type        = number
   default     = 300000
 }
-
-# --- Черга і обробка -------------------------------------------------------
 
 variable "queue_max_receive_count" {
   description = "Скільки разів SQS віддасть повідомлення функції, перш ніж перекласти його в DLQ"
@@ -86,8 +82,6 @@ variable "log_retention_days" {
   type    = number
   default = 7
 }
-
-# --- База даних ------------------------------------------------------------
 
 variable "db_instance_class" {
   description = "db.t4g.micro / db.t3.micro входять у безкоштовний рівень RDS"

@@ -1,15 +1,14 @@
 resource "aws_sqs_queue" "measurements_dlq" {
   name                      = "${var.project_name}-measurements-dlq"
-  message_retention_seconds = 1209600 # 14 днів на розбір
+  message_retention_seconds = 1209600
   sqs_managed_sse_enabled   = true
 }
 
 resource "aws_sqs_queue" "measurements" {
   name = "${var.project_name}-measurements"
 
-  # AWS рекомендує visibility timeout >= 6 x timeout функції-обробника
   visibility_timeout_seconds = 6 * local.functions["processor"].timeout
-  message_retention_seconds  = 345600 # 4 дні
+  message_retention_seconds  = 345600
   receive_wait_time_seconds  = 20
   sqs_managed_sse_enabled    = true
 

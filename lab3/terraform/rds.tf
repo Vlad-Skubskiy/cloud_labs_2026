@@ -12,10 +12,8 @@ resource "aws_db_instance" "postgres" {
   allocated_storage = 20
   storage_type      = "gp2"
 
-  db_name  = "sensors"
-  username = "sensors_admin"
-  # Пароль генерує і зберігає RDS у Secrets Manager (з ротацією): його немає ні в репозиторії,
-  # ні в terraform.tfstate. Функції читають секрет за ARN.
+  db_name                     = "sensors"
+  username                    = "sensors_admin"
   manage_master_user_password = true
 
   db_subnet_group_name   = aws_db_subnet_group.main.name

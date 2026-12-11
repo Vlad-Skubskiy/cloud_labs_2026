@@ -1,7 +1,3 @@
-# Пакування функцій під час plan/apply:
-#  * шар (layer) - залежності з functions/requirements.txt + CA-бандл RDS (build_layer.sh),
-#  * код - уміст functions/src, один архів для всіх трьох функцій (різні handler).
-
 locals {
   functions_dir = abspath("${path.module}/../functions")
   build_dir     = abspath("${path.module}/../build")

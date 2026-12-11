@@ -1,12 +1,3 @@
-# REST API (API Gateway v1): єдиний варіант API Gateway, який має водночас
-#   * API-ключі в заголовку x-api-key + usage plan (throttling, квота),
-#   * валідацію тіла запиту за JSON Schema (400 без виклику бекенду),
-#   * пряму AWS-інтеграцію з SQS SendMessage (без коду в приймачі).
-#
-#   POST /measurements                    -> SQS (пряма інтеграція)
-#   GET  /sensors/{sensor_id}/history     -> Lambda history (proxy)
-#   GET  /docs, /openapi.json             -> Swagger UI (MOCK, див. docs.tf)
-
 resource "aws_api_gateway_rest_api" "sensors" {
   name           = "${var.project_name}-api"
   description    = "Sensor measurements: ingest to SQS and read history"
@@ -17,10 +8,8 @@ resource "aws_api_gateway_rest_api" "sensors" {
   }
 }
 
-# --- Схема повідомлення ----------------------------------------------------
-
 locals {
-  sensor_types = ["temperature", "humidity", "light"]
+  sensor_types = ["temperature", "humidity", "pressure"]
 
   measurement_schema = {
     "$schema"            = "http://json-schema.org/draft-04/schema#"
@@ -69,8 +58,6 @@ resource "aws_api_gateway_request_validator" "params" {
   validate_request_parameters = true
 }
 
-# --- POST /measurements -> SQS ---------------------------------------------
-
 resource "aws_api_gateway_resource" "measurements" {
   rest_api_id = aws_api_gateway_rest_api.sensors.id
   parent_id   = aws_api_gateway_rest_api.sensors.root_resource_id
@@ -116,8 +103,6 @@ resource "aws_iam_role_policy" "apigw_sqs" {
 }
 
 locals {
-  # Тіло запиту йде в чергу без змін; sensor_type дублюється в атрибут повідомлення
-  # (можна фільтрувати/маршрутизувати, не розбираючи тіло), requestId - для трасування.
   sqs_request_template = join("&", [
     "Action=SendMessage",
     "MessageBody=$util.urlEncode($input.body)",
@@ -138,7 +123,7 @@ resource "aws_api_gateway_integration" "post_measurement_sqs" {
   integration_http_method = "POST"
   uri                     = "arn:aws:apigateway:${var.aws_region}:sqs:path/${data.aws_caller_identity.current.account_id}/${aws_sqs_queue.measurements.name}"
   credentials             = aws_iam_role.apigw_sqs.arn
-  passthrough_behavior    = "NEVER" # інший Content-Type -> 415, у чергу не потрапляє
+  passthrough_behavior    = "NEVER"
 
   request_parameters = {
     "integration.request.header.Content-Type" = "'application/x-www-form-urlencoded'"
@@ -170,7 +155,6 @@ resource "aws_api_gateway_integration_response" "post_202" {
   resource_id = aws_api_gateway_resource.measurements.id
   http_method = aws_api_gateway_method.post_measurement.http_method
   status_code = aws_api_gateway_method_response.post_202.status_code
-  # без selection_pattern - відповідь за замовчуванням (SQS відповів 200)
 
   response_templates = {
     "application/json" = <<-EOT
@@ -186,7 +170,7 @@ resource "aws_api_gateway_integration_response" "post_502" {
   resource_id       = aws_api_gateway_resource.measurements.id
   http_method       = aws_api_gateway_method.post_measurement.http_method
   status_code       = aws_api_gateway_method_response.post_502.status_code
-  selection_pattern = "[45]\\d{2}" # SQS повернув помилку
+  selection_pattern = "[45]\\d{2}"
 
   response_templates = {
     "application/json" = <<-EOT
@@ -196,8 +180,6 @@ resource "aws_api_gateway_integration_response" "post_502" {
 
   depends_on = [aws_api_gateway_integration.post_measurement_sqs]
 }
-
-# --- GET /sensors/{sensor_id}/history -> Lambda ----------------------------
 
 resource "aws_api_gateway_resource" "sensors" {
   rest_api_id = aws_api_gateway_rest_api.sensors.id
@@ -250,8 +232,6 @@ resource "aws_lambda_permission" "apigw_history" {
   source_arn    = "${aws_api_gateway_rest_api.sensors.execution_arn}/*/GET/sensors/*/history"
 }
 
-# --- Відповіді шлюзу з JSON-тілом ------------------------------------------
-
 locals {
   gateway_responses = {
     BAD_REQUEST_BODY = {
@@ -266,7 +246,7 @@ locals {
       status = "403"
       body   = "{\"error\": \"forbidden\", \"message\": \"missing or invalid x-api-key\", \"request_id\": \"$context.requestId\"}"
     }
-    MISSING_AUTHENTICATION_TOKEN = { # так API Gateway відповідає на неіснуючий шлях
+    MISSING_AUTHENTICATION_TOKEN = {
       status = "404"
       body   = "{\"error\": \"not_found\", \"message\": \"no such route\", \"request_id\": \"$context.requestId\"}"
     }
@@ -287,8 +267,6 @@ resource "aws_api_gateway_gateway_response" "json" {
     "application/json" = each.value.body
   }
 }
-
-# --- Розгортання, стадія, ключ ---------------------------------------------
 
 resource "aws_api_gateway_deployment" "main" {
   rest_api_id = aws_api_gateway_rest_api.sensors.id

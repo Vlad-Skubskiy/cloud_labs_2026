@@ -6,7 +6,7 @@ locals {
     DB_PORT       = tostring(aws_db_instance.postgres.port)
     DB_NAME       = aws_db_instance.postgres.db_name
     DB_SECRET_ARN = local.db_secret_arn
-    DB_SSL_CA     = "/opt/rds-ca/global-bundle.pem" # із шару
+    DB_SSL_CA     = "/opt/rds-ca/global-bundle.pem"
     LOG_LEVEL     = "INFO"
   }
 
@@ -16,8 +16,6 @@ locals {
     migrate   = { handler = "migrate.handler", timeout = 60, memory = 128 }
   }
 }
-
-# --- IAM -------------------------------------------------------------------
 
 data "aws_iam_policy_document" "lambda_assume" {
   statement {
@@ -35,7 +33,6 @@ resource "aws_iam_role" "lambda" {
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
 }
 
-# журнали CloudWatch + створення ENI у VPC
 resource "aws_iam_role_policy_attachment" "lambda_vpc" {
   for_each   = local.functions
   role       = aws_iam_role.lambda[each.key].name
@@ -56,7 +53,6 @@ resource "aws_iam_role_policy" "read_db_secret" {
   })
 }
 
-# лише обробник читає чергу
 resource "aws_iam_role_policy" "processor_sqs" {
   name = "consume-measurements"
   role = aws_iam_role.lambda["processor"].id
@@ -74,8 +70,6 @@ resource "aws_iam_role_policy" "processor_sqs" {
     }]
   })
 }
-
-# --- Функції ---------------------------------------------------------------
 
 resource "aws_cloudwatch_log_group" "lambda" {
   for_each          = local.functions
@@ -113,14 +107,12 @@ resource "aws_lambda_function" "fn" {
   ]
 }
 
-# зручні імена для решти конфігурації
 locals {
   processor_fn = aws_lambda_function.fn["processor"]
   history_fn   = aws_lambda_function.fn["history"]
   migrate_fn   = aws_lambda_function.fn["migrate"]
 }
 
-# Схема БД: виклик migrate при кожній зміні schema.sql або коду функцій.
 resource "aws_lambda_invocation" "migrate" {
   function_name = local.migrate_fn.function_name
   input         = jsonencode({ schema_sha1 = filesha1("${local.functions_dir}/src/schema.sql") })
@@ -133,7 +125,6 @@ resource "aws_lambda_invocation" "migrate" {
   depends_on = [aws_vpc_endpoint.secretsmanager, aws_db_instance.postgres]
 }
 
-# Тригер: нові повідомлення в черзі -> обробник.
 resource "aws_lambda_event_source_mapping" "measurements" {
   event_source_arn                   = aws_sqs_queue.measurements.arn
   function_name                      = local.processor_fn.arn
@@ -146,6 +137,5 @@ resource "aws_lambda_event_source_mapping" "measurements" {
     maximum_concurrency = var.processor_max_concurrency
   }
 
-  # спершу таблиця, потім обробка
   depends_on = [aws_lambda_invocation.migrate, aws_iam_role_policy.processor_sqs]
 }

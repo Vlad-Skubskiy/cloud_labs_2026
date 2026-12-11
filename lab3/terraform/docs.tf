@@ -1,15 +1,3 @@
-# Swagger UI для ручної перевірки API з браузера:
-#   GET /docs          -> HTML зі Swagger UI (статичні файли UI - з CDN unpkg)
-#   GET /openapi.json  -> специфікація OpenAPI 3.0, зібрана з тієї ж JSON Schema,
-#                         за якою шлюз валідує POST /measurements
-#
-# Обидва маршрути - MOCK-інтеграції API Gateway: жодної Lambda, жодних викликів бекенду,
-# ключ не потрібен. Сторінка і API на одному домені, тому CORS не потрібен і «Try it out»
-# працює. Ключ вводиться кнопкою Authorize (заголовок x-api-key).
-#
-# Обидва тіла віддаються як шаблони відображення (VTL), тому в них немає символів «$» перед
-# ідентифікаторами і «#» перед словами: VTL сприйняв би їх як змінні й директиви.
-
 locals {
   measurement_examples = {
     temperature = {
@@ -26,11 +14,11 @@ locals {
         location  = { lat = 49.8397, lon = 24.0297 }, measured_at = "2026-12-11T10:00:00.000Z"
       }
     }
-    light = {
-      summary = "light, 202"
+    pressure = {
+      summary = "pressure, 202"
       value = {
-        sensor_id = "light-odesa-001", sensor_type = "light", value = 540, unit = "lx"
-        location  = { lat = 46.4825, lon = 30.7233 }, measured_at = "2026-12-11T10:00:00.000Z"
+        sensor_id = "press-kharkiv-001", sensor_type = "pressure", value = 1013.2, unit = "hPa"
+        location  = { lat = 49.9935, lon = 36.2304 }, measured_at = "2026-12-11T10:00:00.000Z"
       }
     }
     anomaly = {
@@ -92,7 +80,6 @@ locals {
       version     = "1.0"
       description = "Lab 3: ingest to SQS and measurement history. Press Authorize and enter the key from: terraform output -raw api_key"
     }
-    # відносна адреса: розв'язується від домену, з якого завантажено специфікацію
     servers  = [{ url = "/${local.api_stage_name}" }]
     security = [{ api_key = [] }]
     components = {
@@ -144,7 +131,7 @@ locals {
           parameters = [
             {
               name   = "sensor_id", in = "path", required = true
-              schema = { type = "string", enum = ["temp-kyiv-001", "hum-lviv-001", "light-odesa-001"] }
+              schema = { type = "string", enum = ["temp-kyiv-001", "hum-lviv-001", "press-kharkiv-001"] }
             },
             {
               name        = "from", in = "query", required = false
@@ -268,8 +255,6 @@ resource "aws_api_gateway_integration_response" "static" {
     "method.response.header.Content-Type" = "'${each.value.content_type}'"
   }
 
-  # шаблон обирається за заголовком Accept клієнта; той самий вміст під обома типами,
-  # щоб і браузер (Accept: text/html), і curl (*/*) отримали те саме
   response_templates = {
     "application/json" = each.value.body
     "text/html"        = each.value.body
