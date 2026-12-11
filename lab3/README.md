@@ -46,7 +46,7 @@ lab3/
 ├── functions/                # tasks 3-4: Lambda code
 │   ├── src/
 │   │   ├── processor.py      # SQS-triggered dispatcher
-│   │   ├── sensors/          # per-type processing: temperature, humidity, light
+│   │   ├── sensors/          # per-type processing: temperature, humidity, pressure
 │   │   ├── history.py        # GET /sensors/{sensor_id}/history
 │   │   ├── migrate.py        # applies schema.sql (invoked by Terraform)
 │   │   ├── schema.sql

@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Усі тести lab3 однією командою: ./test.sh
-# Емулятор + функції (unit і інтеграційні з PostgreSQL у тимчасовому Docker-контейнері).
-# Додаткові аргументи передаються в pytest, напр.: ./test.sh -v  або  ./test.sh -k history
 set -euo pipefail
 cd "$(dirname "$0")"
 
