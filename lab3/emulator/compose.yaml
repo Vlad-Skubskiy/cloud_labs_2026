@@ -1,5 +1,4 @@
-# Локальна перевірка емулятора без хмари: приймач + емулятор на 60 секунд.
-#   docker compose up --build --abort-on-container-exit
+
 services:
   receiver:
     build: .
@@ -18,3 +17,6 @@ services:
       API_KEY: local-dev-key
       DURATION_SECONDS: ${DURATION_SECONDS:-60}
       LOG_INTERVAL_SECONDS: 10
+      TEMPERATURE_INTERVAL_MS: ${TEMPERATURE_INTERVAL_MS:-}
+      HUMIDITY_INTERVAL_MS: ${HUMIDITY_INTERVAL_MS:-}
+      LIGHT_INTERVAL_MS: ${LIGHT_INTERVAL_MS:-}

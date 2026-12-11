@@ -65,10 +65,13 @@
 
 ```bash
 cd lab3/emulator
-docker compose up --build --abort-on-container-exit   # приймач + емулятор на 60 с
-DURATION_SECONDS=20 docker compose up --build --abort-on-container-exit
+docker compose up --build --exit-code-from emulator   # приймач + емулятор на 60 с
+DURATION_SECONDS=20 docker compose up --build --exit-code-from emulator; echo "exit=$?"   # exit=0
+TEMPERATURE_INTERVAL_MS=10 docker compose up --exit-code-from emulator; echo "exit=$?"    # exit=2, інтервал поза 20..100
 docker compose down
 ```
+
+`--exit-code-from emulator` зупиняє приймач, коли емулятор завершився, і повертає код виходу емулятора: `0` - надіслано хоча б одне повідомлення, `1` - жодного (наприклад, неправильний ключ), `2` - помилка конфігурації.
 
 Без Docker:
 
